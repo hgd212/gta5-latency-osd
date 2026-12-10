@@ -657,8 +657,23 @@ PresentMon requires either administrative privileges or ...
 没有该文件时程序仍可运行，只是对端地区显示为 `—`。
 ---
 
-## 版权
+## 许可证
 
-Copyright (c) 2026 hgd212 · https://github.com/hgd212/gta5-latency-osd
+本项目采用 **PolyForm Noncommercial License 1.0.0**，全文见 [LICENSE](LICENSE)。
 
-本仓库未附带开源许可证（`LICENSE` 已移除）。引用、转载、二次分发请注明出处。
+### 搬运规则（无需授权）
+
+- ✅ **无需事先授权**即可复制、修改、分发代码
+- ✅ 可用于个人学习、研究、娱乐、直播等非商业场景
+- ❗ **必须注明来源**：保留源码文件头注释与版权声明，标注作者 `hgd212` 及仓库链接
+- ❗ 衍生作品必须同样使用 PolyForm Noncommercial 1.0.0
+- ❌ **禁止任何商业用途**：售卖、付费下载、商业产品集成、工作室/代练/加速器捆绑、企业内部商用等
+- **商业授权**请联系作者
+
+每个 `.cs` 源文件顶部都已写入这段声明，搬运时请勿删除。
+
+第三方组件（各自遵循原许可）：
+
+- [ip2region](https://github.com/lionsoul2014/ip2region)（Apache-2.0）— GeoIP 数据
+- IP2Region.Net（Apache-2.0）— .NET 绑定
+- [PresentMon](https://github.com/GameTechDev/PresentMon)（MIT）— FPS 采集，外部程序，不随仓库分发

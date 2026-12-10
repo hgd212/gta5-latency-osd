@@ -1,4 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<!--
+  GTA5 线上全链路延迟悬浮窗（GtaLatencyOsd）
+  Copyright (c) 2026 hgd212 · https://github.com/hgd212/gta5-latency-osd
+  许可：PolyForm Noncommercial 1.0.0 —— 禁止商业用途；可无需授权搬运，须注明来源。
+-->
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>

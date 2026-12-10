@@ -1,4 +1,11 @@
-﻿namespace GtaLatencyOsd;
+﻿// ============================================================
+// GTA5 线上全链路延迟悬浮窗（GtaLatencyOsd）
+// Copyright (c) 2026 hgd212 · https://github.com/hgd212/gta5-latency-osd
+// 许可：PolyForm Noncommercial 1.0.0 —— 禁止任何商业用途
+// 允许无需授权复制、修改、分发本代码，但必须保留本注释并注明来源与作者。
+// 商业授权请联系作者。
+// ============================================================
+namespace GtaLatencyOsd;
 
 /// <summary>
 /// 按对端 IP 的 ISO 国家码粗略划分“亚服 / 欧服 / 美服 / 其他”。
