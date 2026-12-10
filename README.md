@@ -677,3 +677,7 @@ PresentMon requires either administrative privileges or ...
 - [ip2region](https://github.com/lionsoul2014/ip2region)（Apache-2.0）— GeoIP 数据
 - IP2Region.Net（Apache-2.0）— .NET 绑定
 - [PresentMon](https://github.com/GameTechDev/PresentMon)（MIT）— FPS 采集，外部程序，不随仓库分发
+## 联系方式
+
+- **邮箱**：xgnxhjg38@gmail.com （商业授权、问题反馈）
+- **Issues**：https://github.com/hgd212/gta5-latency-osd/issues

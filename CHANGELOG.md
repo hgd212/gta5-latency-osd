@@ -1,4 +1,4 @@
-# 更新说明
+﻿# 更新说明
 
 本项目所有重要改动都会记录在这里。版本号跟随 `GtaLatencyOsd.csproj` 的 `<Version>`。
 
