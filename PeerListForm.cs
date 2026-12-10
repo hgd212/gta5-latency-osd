@@ -1,11 +1,4 @@
-﻿// ============================================================
-// GTA5 线上全链路延迟悬浮窗（GtaLatencyOsd）
-// Copyright (c) 2026 hgd212 · https://github.com/hgd212/gta5-latency-osd
-// 许可：PolyForm Noncommercial 1.0.0 —— 禁止任何商业用途
-// 允许无需授权复制、修改、分发本代码，但必须保留本注释并注明来源与作者。
-// 商业授权请联系作者。
-// ============================================================
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows.Forms;
 
 namespace GtaLatencyOsd;
