@@ -654,20 +654,18 @@ PresentMon requires either administrative privileges or ...
 
 ## 许可证
 
-本项目采用双许可：
+本项目采用 **CC BY-NC-SA 3.0**（署名-非商业性使用-相同方式共享 3.0 Unported），全文见 [LICENSE](LICENSE)。
 
-| 范围 | 许可证 |
-|---|---|
-| **源代码**（`*.cs`、`*.csproj`、`build.cmd`、`uu-ocr.ps1` 等） | **MIT**，见 [LICENSE](LICENSE) |
-| **文档与图片**（`README.md`、`screenshot.png`、Wiki、说明文字） | **CC BY 3.0 Unported**，见 [LICENSE-CC-BY-3.0.txt](LICENSE-CC-BY-3.0.txt) |
+| 允许 | 要求 | 禁止 |
+|---|---|---|
+| 个人使用、修改、二次开发 | 署名 `hgd212` + 仓库链接 | **任何商业用途** |
+| 复制、分享、转载 | 修改后的作品同样使用 CC BY-NC-SA 3.0 | 售卖、付费下载 |
+| 翻译、视频演示 | 保留版权与许可声明 | 商业产品集成、捆绑销售 |
 
-简单说：
+**商业授权**请联系作者。
 
-- 代码随便用、改、商用、闭源分发，保留版权声明即可
-- 文档/截图转载、翻译、二次创作可以，**署名**即可（注明作者 `hgd212` 和仓库链接）
-
-第三方组件：
+第三方组件（各自遵循原许可，不因本项目而改变）：
 
 - [ip2region](https://github.com/lionsoul2014/ip2region)（Apache-2.0）— GeoIP 数据
-- [IP2Region.Net](https://github.com/lionsoul2014/ip2region)（Apache-2.0）— .NET 绑定
-- [PresentMon](https://github.com/GameTechDev/PresentMon)（MIT）— FPS 采集（外部程序，不随仓库分发）
+- IP2Region.Net（Apache-2.0）— .NET 绑定
+- [PresentMon](https://github.com/GameTechDev/PresentMon)（MIT）— FPS 采集，外部程序，不随仓库分发
