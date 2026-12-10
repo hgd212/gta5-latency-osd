@@ -1139,9 +1139,13 @@ public sealed class OverlayForm : Form
                     : $"{LocalNetwork.PrimaryIPv4}"
                       + (LocalNetwork.TunnelDetected ? " · VPN/TUN" : "")
                       + (_uuRunning ? " · UU运行中" : "");
-                string hkT = (_cfg.HotkeyToggle ?? "Ctrl+Shift+F9").Replace("Ctrl+","").Replace("Shift+","");
-                string hkP = (_cfg.HotkeyPause ?? "Ctrl+Shift+F10").Replace("Ctrl+","").Replace("Shift+","");
+                string hkT = _cfg.HotkeyToggle ?? "Ctrl+Shift+F9";
+                string hkP = _cfg.HotkeyPause ?? "Ctrl+Shift+F10";
                 string footer = $"更新 {DateTime.Now:HH:mm:ss} · 网络 {net}   {hkT} 隐藏 · {hkP} 暂停";
+                if (g.MeasureString(footer, _fontSmall).Width > width - pad * 2)
+                    footer = $"更新 {DateTime.Now:HH:mm:ss}   {hkT} / {hkP}";
+                if (g.MeasureString(footer, _fontSmall).Width > width - pad * 2)
+                    footer = $"{hkT} 隐藏 · {hkP} 暂停";
                 g.DrawString(footer, _fontSmall, new SolidBrush(Color.FromArgb(120, 160, 166, 175)), pad, height - pad - footerH + (int)(2 * s));
             }
 
