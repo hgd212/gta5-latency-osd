@@ -4,8 +4,6 @@
 
 > 纯外部窗口（Layered Window + 置顶 + 鼠标穿透），不读写游戏内存、不挂钩子、不注入 DLL，BattlEye 不会拦截。
 
-![效果示例](screenshot.png)
-
 ---
 
 ## 一、快速开始
