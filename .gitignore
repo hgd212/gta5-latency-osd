@@ -1,0 +1,13 @@
+﻿bin/
+obj/
+dist/
+dist-pkg/
+*.user
+*.suo
+.vs/
+config.json
+startup.log
+presentmon-diag.txt
+exports/
+
+data/*.xdb
