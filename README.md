@@ -650,3 +650,24 @@ PresentMon requires either administrative privileges or ...
 - 上游仓库：https://github.com/lionsoul2014/ip2region （`data/ip2region_v4.xdb`）
 
 没有该文件时程序仍可运行，只是对端地区显示为 `—`。
+---
+
+## 许可证
+
+本项目采用双许可：
+
+| 范围 | 许可证 |
+|---|---|
+| **源代码**（`*.cs`、`*.csproj`、`build.cmd`、`uu-ocr.ps1` 等） | **MIT**，见 [LICENSE](LICENSE) |
+| **文档与图片**（`README.md`、`screenshot.png`、Wiki、说明文字） | **CC BY 3.0 Unported**，见 [LICENSE-CC-BY-3.0.txt](LICENSE-CC-BY-3.0.txt) |
+
+简单说：
+
+- 代码随便用、改、商用、闭源分发，保留版权声明即可
+- 文档/截图转载、翻译、二次创作可以，**署名**即可（注明作者 `hgd212` 和仓库链接）
+
+第三方组件：
+
+- [ip2region](https://github.com/lionsoul2014/ip2region)（Apache-2.0）— GeoIP 数据
+- [IP2Region.Net](https://github.com/lionsoul2014/ip2region)（Apache-2.0）— .NET 绑定
+- [PresentMon](https://github.com/GameTechDev/PresentMon)（MIT）— FPS 采集（外部程序，不随仓库分发）
