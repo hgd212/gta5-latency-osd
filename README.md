@@ -3,6 +3,13 @@
 一个**独立运行、不注入游戏**的 OSD 悬浮窗：在 GTA5 线上画面上实时显示本机到 Rockstar 各段节点的延迟、抖动、丢包、延迟曲线，以及战局对端 / 中继 IP 的 RTT。
 
 > 纯外部窗口（Layered Window + 置顶 + 鼠标穿透），不读写游戏内存、不挂钩子、不注入 DLL，BattlEye 不会拦截。
+## 更新说明
+
+最近版本（完整历史见 [CHANGELOG.md](CHANGELOG.md)）：
+
+- **v1.9**（2026-12-11）许可改为 PolyForm Noncommercial 1.0.0；修复面板底部快捷键显示
+- **v1.8**（2026-12-10）新增性能监测面板；FPS 改用官方 PresentMon Console；面板可拖动定位
+- **v1.7**（2026-12-09）新增 EVE 欧服 / 登录 API 延迟目标
 
 ---
 
