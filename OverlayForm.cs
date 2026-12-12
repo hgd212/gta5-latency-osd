@@ -68,7 +68,7 @@ public sealed class OverlayForm : Form
     private bool _dragging;
     private Point _dragCursor;
     private int _posX = int.MinValue;
-    private string _sessionId = "";
+    private readonly RockstarIdService _rockstar = new();
     private string _srvKey = "";
     private string _srvIp = "";
     private int _srvPort;
@@ -374,40 +374,7 @@ public sealed class OverlayForm : Form
         _tray.DoubleClick += (_, __) => OpenSettings();
     }
 
-    /// <summary>
-    /// 战局 ID：进入战局后按“流量最大的对端（主机/中继）”的 IP:端口生成 6 位短哈希，
-    /// 同一战局内保持稳定；回到连接中/退出时清空。
-    /// </summary>
-    private void UpdateSessionId(List<PeerStat> peers)
-    {
-        if (_monitor.Phase != SessionPhase.InSession)
-        {
-            _sessionId = "";
-            return;
-        }
-
-        if (!string.IsNullOrEmpty(_sessionId) || peers == null || peers.Count == 0) return;
-
-        var host = peers.Where(p => p.Bytes > 0 && !string.IsNullOrEmpty(p.Ip))
-                        .OrderByDescending(p => p.Bytes)
-                        .FirstOrDefault() ?? peers[0];
-
-        _sessionId = SessionHash(host.Ip + ":" + host.Port);
-        Program.Log($"session id {_sessionId} host={host.Ip}:{host.Port} bytes={host.Bytes}");
-    }
-
-    private static string SessionHash(string s)
-    {
-        uint h = 2166136261;
-        foreach (char c in s)
-        {
-            h ^= c;
-            h *= 16777619;
-        }
-        return (h & 0xFFFFFF).ToString("X6");
-    }
-
-    /// <summary>从抓到的对端里选出“战局服务器/中继”并异步测真实 RTT。</summary>
+    /// <summa    /// <summary>从抓到的对端里选出“战局服务器/中继”并异步测真实 RTT。</summary>
     private void UpdateServerProbe(List<PeerStat> peers)
     {
         try
@@ -469,7 +436,7 @@ public sealed class OverlayForm : Form
         else if (_srvProto == "none") ms = " · 真实 — (被拦)";
         else ms = " · 真实 探测中…";
 
-        string head = string.IsNullOrEmpty(_sessionId) ? "服务器" : $"战局 ID {_sessionId} · 主机";
+        string head = string.IsNullOrEmpty(_rockstar.Id) ? "服务器" : $"R* ID {_rockstar.Id} · 主机";
         return $"{head} {_srvIp}:{_srvPort}{geo}{ms}";
     }
 
@@ -1060,7 +1027,7 @@ public sealed class OverlayForm : Form
 
             // ---- 战局对端 / 区域 ----
             var peers = GetPeers(64);
-            UpdateSessionId(peers);
+            _rockstar.Refresh();
             UpdateServerProbe(peers);
             var peerRows = new List<(string label, string value, Color color, string geo)>();
             var peerDetails = new List<(PeerStat p, string geo, string iso, string region)>();
