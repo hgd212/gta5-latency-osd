@@ -62,7 +62,11 @@
 R* ID dfh6634532 · 主机 45.202.223.42:6672 · 中国 香港 · 真实 212ms (ICMP)
 ```
 
-- **R* ID**：从本地 Rockstar / Social Club 日志读取当前登录的 Social Club 昵称
+- **R* ID 兼容**：
+  - 自动扫描 `Documents` / `%LOCALAPPDATA%` / `%PROGRAMDATA%` 下的 `Rockstar Games` 日志（限深度）
+  - 自动识别 UTF-8 / UTF-16 / ANSI 编码
+  - 读不到时可在 **设置 → 关于 → R* ID（留空自动识别）** 手动填写
+  - 从本地 Rockstar / Social Club 日志读取当前登录的 Social Club 昵称
   - `Documents\Rockstar Games\Social Club\socialclub_launcher.log`
   - 只读文本日志，不注入游戏、不读游戏内存，每 30 秒或日志变化时刷新
 - **战局主机**：抓包中流量最大的对端（通常就是战局主机 / Rockstar 中继）

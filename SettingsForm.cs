@@ -24,6 +24,7 @@ public sealed class SettingsForm : Form
     private TrackBar _tbScale, _tbOpacity, _tbWindowOpacity;
     private Label _lbScale, _lbOpacity, _lbWindowOpacity;
     private ComboBox _cbChannel;
+    private TextBox _txtRockstarId;
     private TextBox _txtToggle, _txtPause, _txtPerf;
 
     public SettingsForm(AppConfig cfg)
@@ -198,7 +199,7 @@ public sealed class SettingsForm : Form
     {
         var page = NewPage(0);
 
-        var c1 = NewCard(page, 4, 210);
+        var c1 = NewCard(page, 4, 250);
         c1.Controls.Add(Label("启动与显示", new Point(20, 16), TextCol, new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold)));
 
         _tgStartWithGame = new ToggleSwitch { Location = new Point(20, 58), Checked = _cfg.StartWithGame };
@@ -366,7 +367,7 @@ public sealed class SettingsForm : Form
     {
         var page = NewPage(3);
 
-        var c1 = NewCard(page, 4, 210);
+        var c1 = NewCard(page, 4, 250);
         c1.Controls.Add(Label("GTA5 线上全链路延迟悬浮窗", new Point(20, 18), TextCol, new Font("Microsoft YaHei UI", 12f, FontStyle.Bold)));
         c1.Controls.Add(Label($"版本 {Application.ProductVersion}", new Point(20, 50), Dim));
 
@@ -385,6 +386,10 @@ public sealed class SettingsForm : Form
 
         c1.Controls.Add(Label("联系邮箱", new Point(20, 118), Dim));
         c1.Controls.Add(Label("xgnxhjg38@gmail.com", new Point(96, 118)));
+
+        c1.Controls.Add(Label("R* ID（留空自动识别）", new Point(20, 150), Dim));
+        _txtRockstarId = DarkTextBox(_cfg.RockstarIdOverride ?? "", new Point(160, 146), 220);
+        c1.Controls.Add(_txtRockstarId);
 
         c1.Controls.Add(Label("说明", new Point(20, 156), Dim));
         c1.Controls.Add(Label("纯外部悬浮窗，不注入游戏、不读写内存，兼容 BattlEye。", new Point(96, 156), Dim, new Font("Microsoft YaHei UI", 8.5f)));
@@ -457,6 +462,7 @@ public sealed class SettingsForm : Form
         _cfg.HotkeyToggle = string.IsNullOrWhiteSpace(_txtToggle.Text) ? "Ctrl+Shift+F9" : _txtToggle.Text.Trim();
         _cfg.HotkeyPause = string.IsNullOrWhiteSpace(_txtPause.Text) ? "Ctrl+Shift+F10" : _txtPause.Text.Trim();
         _cfg.HotkeyPerfPanel = string.IsNullOrWhiteSpace(_txtPerf.Text) ? "Ctrl+Shift+F11" : _txtPerf.Text.Trim();
+        _cfg.RockstarIdOverride = (_txtRockstarId.Text ?? "").Trim();
         _cfg.WindowOpacity = _tbWindowOpacity.Value;
         _cfg.UpdateChannel = _cbChannel.SelectedIndex == 1 ? "beta" : "stable";
         _cfg.CheckUpdateOnStart = _tgCheckUpdate.Checked;

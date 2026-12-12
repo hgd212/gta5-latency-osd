@@ -88,6 +88,9 @@ public sealed class AppConfig
     /// <summary>性能面板开关热键。</summary>
     public string HotkeyPerfPanel { get; set; } = "Ctrl+Shift+F11";
 
+    /// <summary>手动指定 R* ID（留空则自动从 Rockstar 日志读取）。</summary>
+    public string RockstarIdOverride { get; set; } = "";
+
     /// <summary>更新通道：stable（正式版）/ beta（含预发布）。</summary>
     public string UpdateChannel { get; set; } = "stable";
 

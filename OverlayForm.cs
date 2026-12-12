@@ -436,7 +436,8 @@ public sealed class OverlayForm : Form
         else if (_srvProto == "none") ms = " · 真实 — (被拦)";
         else ms = " · 真实 探测中…";
 
-        string head = string.IsNullOrEmpty(_rockstar.Id) ? "服务器" : $"R* ID {_rockstar.Id} · 主机";
+        string rid = string.IsNullOrWhiteSpace(_cfg.RockstarIdOverride) ? _rockstar.Id : _cfg.RockstarIdOverride.Trim();
+        string head = string.IsNullOrEmpty(rid) ? "服务器" : $"R* ID {rid} · 主机";
         return $"{head} {_srvIp}:{_srvPort}{geo}{ms}";
     }
 
