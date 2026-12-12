@@ -89,7 +89,7 @@ public sealed class OverlayForm : Form
         _publicIp = publicIp;
         _perf = perf;
 
-        _monitor = new SessionMonitor(cfg.StuckCloudWarningSeconds, cfg.SessionTargetMinutes);
+        _monitor = new SessionMonitor(cfg.StuckCloudWarningSeconds, cfg.SessionTargetMinutes, cfg.SyncStuckSeconds);
 
         _brText = new SolidBrush(ColText);
         _brDim = new SolidBrush(ColDim);
@@ -812,7 +812,7 @@ public sealed class OverlayForm : Form
                 peer = peers[0].RttMs;
             }
             if (_capture?.Available == true) kbps = _capture.TrafficSample().kbps;
-            else if (fakeCapture) kbps = 6.4;
+            else if (fakeCapture) kbps = 36.0;
         }
         catch { }
 
@@ -1266,7 +1266,7 @@ public sealed class OverlayForm : Form
                 string progText = "战局进度  " + _monitor.Describe();
                 Color progColor = _monitor.Stuck ? ColRed
                     : _monitor.Phase == SessionPhase.InSession ? ColGreen
-                    : _monitor.Phase == SessionPhase.Loading ? ColYellow
+                    : (_monitor.Phase == SessionPhase.Connecting || _monitor.Phase == SessionPhase.Syncing) ? ColYellow
                     : ColGray;
                 g.DrawString(progText, _fontSmall, new SolidBrush(progColor), pad, y);
                 y += lineH;

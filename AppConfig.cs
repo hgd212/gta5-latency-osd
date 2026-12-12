@@ -127,6 +127,9 @@ public sealed class AppConfig
     /// <summary>战局进度条的参考时长（分钟）。</summary>
     public int SessionTargetMinutes { get; set; } = 30;
 
+    /// <summary>“同步卡住”判定：已有对端但流量持续过低多少秒后提醒。</summary>
+    public int SyncStuckSeconds { get; set; } = 60;
+
     /// <summary>只在检测到 GTA5 进程时显示悬浮窗。</summary>
     public bool HideWhenGameMissing { get; set; } = false;
     public string[] GameProcesses { get; set; } = { "GTA5_Enhanced", "GTA5" };
@@ -194,6 +197,8 @@ public sealed class AppConfig
         if (UuOcrIntervalSeconds < 5) UuOcrIntervalSeconds = 5;
         if (StuckCloudWarningSeconds < 30) StuckCloudWarningSeconds = 30;
         if (StuckCloudWarningSeconds > 1800) StuckCloudWarningSeconds = 1800;
+        if (SyncStuckSeconds < 20) SyncStuckSeconds = 20;
+        if (SyncStuckSeconds > 600) SyncStuckSeconds = 600;
         if (SessionTargetMinutes < 5) SessionTargetMinutes = 5;
         if (SessionTargetMinutes > 240) SessionTargetMinutes = 240;
         if (BackgroundOpacity < 40) BackgroundOpacity = 40;
