@@ -88,6 +88,15 @@ public sealed class AppConfig
     /// <summary>性能面板开关热键。</summary>
     public string HotkeyPerfPanel { get; set; } = "Ctrl+Shift+F11";
 
+    /// <summary>更新通道：stable（正式版）/ beta（含预发布）。</summary>
+    public string UpdateChannel { get; set; } = "stable";
+
+    /// <summary>启动时检查更新（每 24 小时最多一次）。</summary>
+    public bool CheckUpdateOnStart { get; set; } = true;
+
+    /// <summary>上次检查更新的 UTC 时间（ISO8601）。</summary>
+    public string LastUpdateCheckUtc { get; set; } = "";
+
     /// <summary>显示左侧性能监测面板（FPS/CPU/GPU/内存/网络）。</summary>
     public bool EnablePerfPanel { get; set; } = true;
 
@@ -189,6 +198,9 @@ public sealed class AppConfig
         if (SessionTargetMinutes > 240) SessionTargetMinutes = 240;
         if (BackgroundOpacity < 40) BackgroundOpacity = 40;
         if (BackgroundOpacity > 255) BackgroundOpacity = 255;
+        if (string.IsNullOrWhiteSpace(UpdateChannel)) UpdateChannel = "stable";
+        UpdateChannel = UpdateChannel.Trim().ToLowerInvariant();
+        if (UpdateChannel != "stable" && UpdateChannel != "beta") UpdateChannel = "stable";
         if (WindowOpacity < 40) WindowOpacity = 40;
         if (WindowOpacity > 255) WindowOpacity = 255;
         if (GameProcesses == null || GameProcesses.Length == 0) GameProcesses = new[] { "GTA5_Enhanced", "GTA5" };

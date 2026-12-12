@@ -19,8 +19,8 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.14.0</Version>
-    <FileVersion>1.14.0.0</FileVersion>
+    <Version>1.15.0</Version>
+    <FileVersion>1.15.0.0</FileVersion>
     <Company>GtaLatencyOsd</Company>
     <Product>GTA5 延迟悬浮窗</Product>
     <AssemblyTitle>GTA5 Latency OSD</AssemblyTitle>

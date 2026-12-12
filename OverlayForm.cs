@@ -128,6 +128,8 @@ public sealed class OverlayForm : Form
                 }));
             }
             EnsurePerfPanel();
+            MaybeAutoCheckUpdates();
+            if (Environment.GetEnvironmentVariable("GTAOSD_TEST_UPDATE") == "1") CheckUpdates(false);
             if (Environment.GetEnvironmentVariable("GTAOSD_OPEN_SETTINGS") == "1")
                 BeginInvoke(new Action(OpenSettings));
             if (Environment.GetEnvironmentVariable("GTAOSD_OPEN_PEERS") == "1")
@@ -354,6 +356,7 @@ public sealed class OverlayForm : Form
             }
             catch (Exception ex) { MessageBox.Show("诊断失败：" + ex.Message); }
         });
+        menu.Items.Add("检查更新…", null, (_, __) => CheckUpdates(false));
         menu.Items.Add("查看战局对端列表…", null, (_, __) => ShowPeerList());
         menu.Items.Add("导出曲线数据 CSV", null, (_, __) => ExportCsv());
         menu.Items.Add("战局记录", null, (_, __) => ShowSessions());
@@ -433,6 +436,80 @@ public sealed class OverlayForm : Form
         else ms = " · 真实 探测中…";
 
         return $"服务器 {_srvIp}:{_srvPort}{geo}{ms}";
+    }
+
+    private void MaybeAutoCheckUpdates()
+    {
+        try
+        {
+            if (!_cfg.CheckUpdateOnStart) return;
+            if (DateTime.TryParse(_cfg.LastUpdateCheckUtc, null,
+                    System.Globalization.DateTimeStyles.RoundtripKind, out var last)
+                && (DateTime.UtcNow - last.ToUniversalTime()).TotalHours < 24)
+                return;
+
+            CheckUpdates(true);
+        }
+        catch { }
+    }
+
+    private void CheckUpdates(bool silent)
+    {
+        string channel = _cfg.UpdateChannel ?? "stable";
+        Task.Run(async () =>
+        {
+            try
+            {
+                var (release, newer) = await UpdateService.CheckAsync(channel).ConfigureAwait(false);
+
+                _cfg.LastUpdateCheckUtc = DateTime.UtcNow.ToString("o");
+                try { _cfg.Save(); } catch { }
+
+                if (release == null)
+                {
+                    if (!silent) BeginInvoke(new Action(() =>
+                        MessageBox.Show("没有找到可用版本（可能仓库还没有发布 Release）。", "检查更新",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information)));
+                    return;
+                }
+
+                if (!newer)
+                {
+                    if (!silent) BeginInvoke(new Action(() =>
+                        MessageBox.Show($"当前已是最新版本：{UpdateService.CurrentVersion()}", "检查更新",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information)));
+                    return;
+                }
+
+                string body = (release.Body ?? "").Trim();
+                if (body.Length > 700) body = body.Substring(0, 700) + "…";
+
+                BeginInvoke(new Action(() =>
+                {
+                    string text = $"发现新版本 {release.Tag}（当前 {UpdateService.CurrentVersion()}）\n\n{body}\n\n是否打开下载页面？";
+                    var r = MessageBox.Show(text, "发现更新",
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                    if (r == DialogResult.Yes)
+                    {
+                        try
+                        {
+                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(release.HtmlUrl)
+                            {
+                                UseShellExecute = true
+                            });
+                        }
+                        catch { }
+                    }
+                }));
+            }
+            catch (Exception ex)
+            {
+                Program.Log("update check: " + ex.Message);
+                if (!silent) BeginInvoke(new Action(() =>
+                    MessageBox.Show("检查更新失败：\n" + ex.Message, "检查更新",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning)));
+            }
+        });
     }
 
     private void OpenSettings()

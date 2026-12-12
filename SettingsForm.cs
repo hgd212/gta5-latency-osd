@@ -20,9 +20,10 @@ public sealed class SettingsForm : Form
     private readonly Button[] _nav = new Button[4];
     private int _page;
 
-    private ToggleSwitch _tgStartWithGame, _tgHideMissing, _tgAutostart, _tgUu, _tgPerfPanel, _tgTopmost;
+    private ToggleSwitch _tgStartWithGame, _tgHideMissing, _tgAutostart, _tgUu, _tgPerfPanel, _tgTopmost, _tgCheckUpdate;
     private TrackBar _tbScale, _tbOpacity, _tbWindowOpacity;
     private Label _lbScale, _lbOpacity, _lbWindowOpacity;
+    private ComboBox _cbChannel;
     private TextBox _txtToggle, _txtPause, _txtPerf;
 
     public SettingsForm(AppConfig cfg)
@@ -258,7 +259,28 @@ public sealed class SettingsForm : Form
         c2.Controls.Add(_lbWindowOpacity);
         c2.Controls.Add(Label("同时作用于文字与背景；调低后几乎不影响点击穿透", new Point(20, 206), Dim, new Font("Microsoft YaHei UI", 8.3f)));
 
-        var c3 = NewCard(page, 494, 92);
+        var cup = NewCard(page, 494, 132);
+        cup.Controls.Add(Label("更新", new Point(20, 16), TextCol, new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold)));
+        cup.Controls.Add(Label("更新通道", new Point(20, 56), Dim));
+        _cbChannel = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Location = new Point(96, 52),
+            Width = 160,
+            BackColor = Color.FromArgb(13, 19, 27),
+            ForeColor = TextCol,
+            FlatStyle = FlatStyle.Flat,
+        };
+        _cbChannel.Items.Add("稳定版（stable）");
+        _cbChannel.Items.Add("测试版（beta）");
+        _cbChannel.SelectedIndex = string.Equals(_cfg.UpdateChannel, "beta", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        cup.Controls.Add(_cbChannel);
+
+        _tgCheckUpdate = new ToggleSwitch { Location = new Point(20, 92), Checked = _cfg.CheckUpdateOnStart };
+        cup.Controls.Add(_tgCheckUpdate);
+        cup.Controls.Add(Label("启动时检查更新（每 24 小时最多一次）", new Point(76, 88)));
+
+        var c3 = NewCard(page, 642, 92);
         _tgUu = new ToggleSwitch { Location = new Point(20, 26), Checked = _cfg.EnableUuLatency };
         c3.Controls.Add(_tgUu);
         c3.Controls.Add(Label("读取 UU / 迅游 延迟", new Point(76, 22)));
@@ -436,6 +458,8 @@ public sealed class SettingsForm : Form
         _cfg.HotkeyPause = string.IsNullOrWhiteSpace(_txtPause.Text) ? "Ctrl+Shift+F10" : _txtPause.Text.Trim();
         _cfg.HotkeyPerfPanel = string.IsNullOrWhiteSpace(_txtPerf.Text) ? "Ctrl+Shift+F11" : _txtPerf.Text.Trim();
         _cfg.WindowOpacity = _tbWindowOpacity.Value;
+        _cfg.UpdateChannel = _cbChannel.SelectedIndex == 1 ? "beta" : "stable";
+        _cfg.CheckUpdateOnStart = _tgCheckUpdate.Checked;
 
         try
         {
