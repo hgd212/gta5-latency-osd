@@ -22,6 +22,7 @@ public sealed class OverlayForm : Form
     private const int HK_RIGHT = 4;
     private const int HK_UP = 5;
     private const int HK_DOWN = 6;
+    private const int HK_PERF = 7;
 
     private static readonly Color ColGreen = Color.FromArgb(255, 118, 219, 142);
     private static readonly Color ColYellow = Color.FromArgb(255, 246, 199, 92);
@@ -215,6 +216,7 @@ public sealed class OverlayForm : Form
                 case HK_RIGHT: Nudge(12, 0); return;
                 case HK_UP: Nudge(0, -12); return;
                 case HK_DOWN: Nudge(0, 12); return;
+                case HK_PERF: TogglePerfPanel(); return;
             }
         }
         base.WndProc(ref m);
@@ -251,6 +253,7 @@ public sealed class OverlayForm : Form
     private void CreateTray()
     {
         var menu = new ContextMenuStrip();
+        ToolStripMenuItem perfItem = null;
         _miToggle = new ToolStripMenuItem($"显示 / 隐藏 ({_cfg.HotkeyToggle})");
         _miToggle.Click += (_, __) =>
         {
@@ -313,6 +316,7 @@ public sealed class OverlayForm : Form
         {
 
             autostartItem.Checked = AutostartManager.IsEnabled();
+            if (perfItem != null) perfItem.Checked = _cfg.EnablePerfPanel;
             autostartItem.Enabled = UdpPeerCapture.IsElevated;
             foreach (ToolStripMenuItem item in regionMenu.DropDownItems)
                 item.Checked = item.Text == (_cfg.PreferredRegion ?? Regions.Auto);
@@ -326,7 +330,13 @@ public sealed class OverlayForm : Form
             _perfPanel?.Show();
             _perfPanel?.BeginMoveMode();
         });
-        menu.Items.Add("性能监测面板", null, (_, __) => TogglePerfPanel());
+        perfItem = new ToolStripMenuItem("性能监测面板") { Checked = _cfg.EnablePerfPanel };
+        perfItem.Click += (_, __) =>
+        {
+            TogglePerfPanel();
+            if (perfItem != null) perfItem.Checked = _cfg.EnablePerfPanel;
+        };
+        menu.Items.Add(perfItem);
         menu.Items.Add("诊断 FPS（PresentMon）…", null, (_, __) =>
         {
             try
@@ -370,7 +380,7 @@ public sealed class OverlayForm : Form
     {
         try
         {
-            for (int id = HK_TOGGLE; id <= HK_DOWN; id++) Native.UnregisterHotKey(Handle, id);
+            for (int id = HK_TOGGLE; id <= HK_PERF; id++) Native.UnregisterHotKey(Handle, id);
             RegisterHotkeys();
             UpdateTrayLabels();
 
@@ -691,6 +701,7 @@ public sealed class OverlayForm : Form
         RegisterOne(HK_UP, "Ctrl+Shift+Up", null);
         RegisterOne(HK_RIGHT, "Ctrl+Shift+Right", null);
         RegisterOne(HK_DOWN, "Ctrl+Shift+Down", null);
+        RegisterOne(HK_PERF, _cfg.HotkeyPerfPanel ?? "Ctrl+Shift+F11", "Ctrl+Shift+F11");
     }
 
     private void RegisterOne(int id, string spec, string fallback)
@@ -1383,7 +1394,7 @@ public sealed class OverlayForm : Form
             {
                 BlendOp = Native.AC_SRC_OVER,
                 BlendFlags = 0,
-                SourceConstantAlpha = 255,
+                SourceConstantAlpha = (byte)Math.Clamp(_cfg.WindowOpacity, 40, 255),
                 AlphaFormat = Native.AC_SRC_ALPHA,
             };
             Native.UpdateLayeredWindow(Handle, screenDc, ref dst, ref size, memDc, ref src, 0, ref blend, Native.ULW_ALPHA);
@@ -1438,7 +1449,7 @@ public sealed class OverlayForm : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        for (int id = HK_TOGGLE; id <= HK_DOWN; id++) Native.UnregisterHotKey(Handle, id);
+        for (int id = HK_TOGGLE; id <= HK_PERF; id++) Native.UnregisterHotKey(Handle, id);
         _uiTimer?.Stop();
         _gameTimer?.Stop();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }

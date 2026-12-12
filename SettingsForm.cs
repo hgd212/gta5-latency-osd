@@ -21,9 +21,9 @@ public sealed class SettingsForm : Form
     private int _page;
 
     private ToggleSwitch _tgStartWithGame, _tgHideMissing, _tgAutostart, _tgUu, _tgPerfPanel, _tgTopmost;
-    private TrackBar _tbScale, _tbOpacity;
-    private Label _lbScale, _lbOpacity;
-    private TextBox _txtToggle, _txtPause;
+    private TrackBar _tbScale, _tbOpacity, _tbWindowOpacity;
+    private Label _lbScale, _lbOpacity, _lbWindowOpacity;
+    private TextBox _txtToggle, _txtPause, _txtPerf;
 
     public SettingsForm(AppConfig cfg)
     {
@@ -215,7 +215,7 @@ public sealed class SettingsForm : Form
         c1.Controls.Add(Label("开机自启", new Point(76, 154)));
         c1.Controls.Add(Label("登录后自动以计划任务方式启动（需要管理员）", new Point(76, 176), Dim, new Font("Microsoft YaHei UI", 8.5f)));
 
-        var c2 = NewCard(page, 230, 190);
+        var c2 = NewCard(page, 230, 248);
         c2.Controls.Add(Label("外观", new Point(20, 16), TextCol, new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold)));
 
         c2.Controls.Add(Label("面板缩放", new Point(20, 56), Dim));
@@ -244,7 +244,21 @@ public sealed class SettingsForm : Form
         c2.Controls.Add(_tbOpacity);
         c2.Controls.Add(_lbOpacity);
 
-        var c3 = NewCard(page, 436, 92);
+        c2.Controls.Add(Label("整体透明度", new Point(20, 168), Dim));
+        _tbWindowOpacity = new TrackBar
+        {
+            Minimum = 40, Maximum = 255, TickFrequency = 20,
+            Value = Math.Clamp(_cfg.WindowOpacity, 40, 255),
+            Location = new Point(96, 158), Size = new Size(330, 40),
+            BackColor = Card,
+        };
+        _lbWindowOpacity = Label($"{Math.Round(_tbWindowOpacity.Value / 255f * 100)}%", new Point(440, 168));
+        _tbWindowOpacity.ValueChanged += (_, __) => _lbWindowOpacity.Text = $"{Math.Round(_tbWindowOpacity.Value / 255f * 100)}%";
+        c2.Controls.Add(_tbWindowOpacity);
+        c2.Controls.Add(_lbWindowOpacity);
+        c2.Controls.Add(Label("同时作用于文字与背景；调低后几乎不影响点击穿透", new Point(20, 206), Dim, new Font("Microsoft YaHei UI", 8.3f)));
+
+        var c3 = NewCard(page, 494, 92);
         _tgUu = new ToggleSwitch { Location = new Point(20, 26), Checked = _cfg.EnableUuLatency };
         c3.Controls.Add(_tgUu);
         c3.Controls.Add(Label("读取 UU / 迅游 延迟", new Point(76, 22)));
@@ -255,7 +269,7 @@ public sealed class SettingsForm : Form
     {
         var page = NewPage(1);
 
-        var c1 = NewCard(page, 4, 170);
+        var c1 = NewCard(page, 4, 214);
         c1.Controls.Add(Label("热键", new Point(20, 16), TextCol, new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold)));
 
         c1.Controls.Add(Label("显示 / 隐藏", new Point(20, 60), Dim));
@@ -266,9 +280,13 @@ public sealed class SettingsForm : Form
         _txtPause = DarkTextBox(_cfg.HotkeyPause, new Point(140, 100), 220);
         c1.Controls.Add(_txtPause);
 
-        c1.Controls.Add(Label("格式示例：Ctrl+Shift+F9、Ctrl+Alt+O、Ctrl+Shift+Left", new Point(20, 140), Dim, new Font("Microsoft YaHei UI", 8.3f)));
+        c1.Controls.Add(Label("性能面板开关", new Point(20, 146), Dim));
+        _txtPerf = DarkTextBox(_cfg.HotkeyPerfPanel, new Point(140, 140), 220);
+        c1.Controls.Add(_txtPerf);
 
-        var c2 = NewCard(page, 190, 140);
+        c1.Controls.Add(Label("格式示例：Ctrl+Shift+F9、Ctrl+Alt+O、Ctrl+Shift+Left", new Point(20, 184), Dim, new Font("Microsoft YaHei UI", 8.3f)));
+
+        var c2 = NewCard(page, 234, 140);
         c2.Controls.Add(Label("面板", new Point(20, 16), TextCol, new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold)));
 
         _tgPerfPanel = new ToggleSwitch { Location = new Point(20, 56), Checked = _cfg.EnablePerfPanel };
@@ -416,6 +434,8 @@ public sealed class SettingsForm : Form
         _cfg.BackgroundOpacity = _tbOpacity.Value;
         _cfg.HotkeyToggle = string.IsNullOrWhiteSpace(_txtToggle.Text) ? "Ctrl+Shift+F9" : _txtToggle.Text.Trim();
         _cfg.HotkeyPause = string.IsNullOrWhiteSpace(_txtPause.Text) ? "Ctrl+Shift+F10" : _txtPause.Text.Trim();
+        _cfg.HotkeyPerfPanel = string.IsNullOrWhiteSpace(_txtPerf.Text) ? "Ctrl+Shift+F11" : _txtPerf.Text.Trim();
+        _cfg.WindowOpacity = _tbWindowOpacity.Value;
 
         try
         {

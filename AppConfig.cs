@@ -82,6 +82,12 @@ public sealed class AppConfig
     public string HotkeyPause { get; set; } = "Ctrl+Shift+F10";
 
 
+    /// <summary>悬浮窗整体不透明度（40-255，同时作用于文字与背景）。</summary>
+    public int WindowOpacity { get; set; } = 255;
+
+    /// <summary>性能面板开关热键。</summary>
+    public string HotkeyPerfPanel { get; set; } = "Ctrl+Shift+F11";
+
     /// <summary>显示左侧性能监测面板（FPS/CPU/GPU/内存/网络）。</summary>
     public bool EnablePerfPanel { get; set; } = true;
 
@@ -183,6 +189,8 @@ public sealed class AppConfig
         if (SessionTargetMinutes > 240) SessionTargetMinutes = 240;
         if (BackgroundOpacity < 40) BackgroundOpacity = 40;
         if (BackgroundOpacity > 255) BackgroundOpacity = 255;
+        if (WindowOpacity < 40) WindowOpacity = 40;
+        if (WindowOpacity > 255) WindowOpacity = 255;
         if (GameProcesses == null || GameProcesses.Length == 0) GameProcesses = new[] { "GTA5_Enhanced", "GTA5" };
 
         // 旧版本可能残留 EVE 目标/进程，升级时自动清理
