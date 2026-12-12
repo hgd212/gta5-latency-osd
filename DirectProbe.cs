@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -87,7 +87,12 @@ public static class DirectProbe
             if (task.Wait(timeoutMs))
             {
                 sw.Stop();
-                return ("TCP", sw.Elapsed.TotalMilliseconds);
+                double ms = sw.Elapsed.TotalMilliseconds;
+
+                // 明显是本地代理/环回终结的握手（加速器 LSP、TUN），不能当真实 RTT
+                if (ms < 5.0) return ("none", null);
+
+                return ("TCP", ms);
             }
         }
         catch { }
