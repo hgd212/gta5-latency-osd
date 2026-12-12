@@ -101,9 +101,10 @@ public sealed class PerfMonitor : IDisposable
     private DateTime _prevNetAt = DateTime.MinValue;
 
     private Process _presentMon;
-    private double _fpsAccum;
+    private double _fpsSumMs;
     private int _fpsFrames;
     private DateTime _fpsWindow = DateTime.Now;
+    private DateTime _fpsLastFrameAt = DateTime.MinValue;
 
     public bool NvmlAvailable => _nvmlOk;
     public string FpsStatus { get; private set; } = "启动中";
@@ -245,15 +246,24 @@ public sealed class PerfMonitor : IDisposable
                 // FPS：PresentMon 每秒统计一次
                 if ((now - _fpsWindow).TotalSeconds >= 1.0)
                 {
+                    double? fps = null;
                     lock (_lock)
                     {
-                        if (_fpsFrames > 0)
+                        // 用「平均帧时间」换算 FPS：先对 msBetweenPresents 求均值，再 1000/均值。
+                        // 旧实现累加 1000/帧时间 再平均，会让高帧率帧权重过大，FPS 虚高。
+                        if (_fpsFrames >= 3 && _fpsSumMs > 0)
                         {
-                            s.Fps = Math.Round(_fpsAccum / _fpsFrames, 0);
+                            double avgMs = _fpsSumMs / _fpsFrames;
+                            if (avgMs >= 1.0 && avgMs <= 1000.0)
+                                fps = Math.Round(1000.0 / avgMs, 0);
                         }
-                        else s.Fps = null;
+                        _fpsSumMs = 0;
+                        _fpsFrames = 0;
                     }
-                    lock (_lock) { _fpsAccum = 0; _fpsFrames = 0; }
+
+                    // 超过 1.5 秒没有新帧，认为游戏不在出帧（最小化/退到后台/已退出）
+                    if ((now - _fpsLastFrameAt).TotalSeconds > 1.5) fps = null;
+                    s.Fps = fps;
                     _fpsWindow = now;
                 }
                 else
@@ -325,7 +335,7 @@ public sealed class PerfMonitor : IDisposable
             foreach (var arg in new[]
             {
                 // 不过滤进程：PresentMon 在找不到目标进程时会直接退出（code=1），
-                // 改为抓全部，再在 CSV 里按进程名筛选 GTA5 / EVE。
+                // 改为抓全部，再在 CSV 里按进程名筛选 GTA5。
                 "--v1_metrics", "--output_stdout", "--no_console_stats",
                 "--stop_existing_session", "--session_name", "GTAOSD_FPS", "--no_track_input",
             })
@@ -409,19 +419,27 @@ public sealed class PerfMonitor : IDisposable
             if (_appIndex >= 0 && _appIndex < parts.Length)
             {
                 var app = parts[_appIndex];
-                bool target = app.Contains("GTA5", StringComparison.OrdinalIgnoreCase)
-                           || app.Contains("GTA5_Enhanced", StringComparison.OrdinalIgnoreCase)
-                           || app.Contains("eve", StringComparison.OrdinalIgnoreCase);
+                bool target = app.Contains("GTA5", StringComparison.OrdinalIgnoreCase);
                 if (!target) return;
             }
-            if (double.TryParse(parts[_msIndex], System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out double ms) && ms > 0.05)
+            if (!double.TryParse(parts[_msIndex], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out double ms)) return;
+
+            // 过滤异常帧时间：<0.2ms（明显错误）或 >1000ms（切场景/卡顿尖峰）
+            if (ms < 0.2 || ms > 1000.0) return;
+
+            lock (_lock)
             {
-                lock (_lock)
+                var nowT = DateTime.Now;
+                // 中间断流超过 1 秒，重新开窗，避免把加载画面计入平均
+                if ((nowT - _fpsLastFrameAt).TotalSeconds > 1.0)
                 {
-                    _fpsAccum += 1000.0 / ms;
-                    _fpsFrames++;
+                    _fpsSumMs = 0;
+                    _fpsFrames = 0;
                 }
+                _fpsLastFrameAt = nowT;
+                _fpsSumMs += ms;
+                _fpsFrames++;
             }
         }
         catch { }

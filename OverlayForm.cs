@@ -43,6 +43,8 @@ public sealed class OverlayForm : Form
     private readonly PublicIpService _publicIp;
     private readonly PerfMonitor _perf;
     private PerfPanelForm _perfPanel;
+    private ToolStripMenuItem _miToggle;
+    private ToolStripMenuItem _miPause;
     private readonly System.Windows.Forms.Timer _uiTimer;
     private readonly System.Windows.Forms.Timer _topTimer;
     private readonly System.Windows.Forms.Timer _gameTimer;
@@ -117,6 +119,8 @@ public sealed class OverlayForm : Form
                 }));
             }
             EnsurePerfPanel();
+            if (Environment.GetEnvironmentVariable("GTAOSD_OPEN_SETTINGS") == "1")
+                BeginInvoke(new Action(OpenSettings));
             if (Environment.GetEnvironmentVariable("GTAOSD_OPEN_PEERS") == "1")
             {
                 BeginInvoke(new Action(ShowPeerList));
@@ -247,12 +251,20 @@ public sealed class OverlayForm : Form
     private void CreateTray()
     {
         var menu = new ContextMenuStrip();
-        menu.Items.Add($"显示 / 隐藏 ({_cfg.HotkeyToggle})", null, (_, __) =>
+        _miToggle = new ToolStripMenuItem($"显示 / 隐藏 ({_cfg.HotkeyToggle})");
+        _miToggle.Click += (_, __) =>
         {
             if (Visible) { _userHidden = true; Hide(); }
             else { _userHidden = false; Show(); Render(); }
-        });
-        menu.Items.Add($"暂停 / 继续 ({_cfg.HotkeyPause})", null, (_, __) => { _paused = !_paused; _engine.Paused = _paused; Render(); });
+        };
+        menu.Items.Add(_miToggle);
+
+        _miPause = new ToolStripMenuItem($"暂停 / 继续 ({_cfg.HotkeyPause})");
+        _miPause.Click += (_, __) => { _paused = !_paused; _engine.Paused = _paused; Render(); };
+        menu.Items.Add(_miPause);
+
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("设置…", null, (_, __) => OpenSettings());
 
         var stuckItem = new ToolStripMenuItem("卡云提醒") { Checked = _cfg.EnableStuckAlert };
         stuckItem.Click += (_, __) =>
@@ -337,6 +349,54 @@ public sealed class OverlayForm : Form
             Visible = true,
             ContextMenuStrip = menu,
         };
+        _tray.DoubleClick += (_, __) => OpenSettings();
+    }
+
+    private void OpenSettings()
+    {
+        try
+        {
+            using var f = new SettingsForm(_cfg);
+            if (f.ShowDialog(this) == DialogResult.OK) ApplySettings();
+        }
+        catch (Exception ex)
+        {
+            Program.Log("settings dialog: " + ex);
+            MessageBox.Show("打开设置失败：" + ex.Message, "GTA5 延迟悬浮窗", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    private void ApplySettings()
+    {
+        try
+        {
+            for (int id = HK_TOGGLE; id <= HK_DOWN; id++) Native.UnregisterHotKey(Handle, id);
+            RegisterHotkeys();
+            UpdateTrayLabels();
+
+            if (_cfg.EnablePerfPanel)
+            {
+                EnsurePerfPanel();
+                if (Visible) _perfPanel?.Show();
+            }
+            else
+            {
+                try { _perfPanel?.Close(); } catch { }
+                _perfPanel = null;
+            }
+
+            _posX = int.MinValue;
+            _posY = int.MinValue;
+            Render();
+            Program.Log("settings applied");
+        }
+        catch (Exception ex) { Program.Log("apply settings: " + ex.Message); }
+    }
+
+    private void UpdateTrayLabels()
+    {
+        if (_miToggle != null) _miToggle.Text = $"显示 / 隐藏 ({_cfg.HotkeyToggle})";
+        if (_miPause != null) _miPause.Text = $"暂停 / 继续 ({_cfg.HotkeyPause})";
     }
 
     private void EnsurePerfPanel()

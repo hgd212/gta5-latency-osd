@@ -81,8 +81,6 @@ public sealed class AppConfig
     /// <summary>暂停热键（默认 Ctrl+Shift+F10）。</summary>
     public string HotkeyPause { get; set; } = "Ctrl+Shift+F10";
 
-    /// <summary>EVE Online 欧服（Tranquility）目标 + 客户端进程识别。</summary>
-    public bool EnableEveTargets { get; set; } = true;
 
     /// <summary>显示左侧性能监测面板（FPS/CPU/GPU/内存/网络）。</summary>
     public bool EnablePerfPanel { get; set; } = true;
@@ -116,7 +114,7 @@ public sealed class AppConfig
 
     /// <summary>只在检测到 GTA5 进程时显示悬浮窗。</summary>
     public bool HideWhenGameMissing { get; set; } = false;
-    public string[] GameProcesses { get; set; } = { "GTA5_Enhanced", "GTA5", "eve-online", "exefile", "evelauncher" };
+    public string[] GameProcesses { get; set; } = { "GTA5_Enhanced", "GTA5" };
 
     [JsonIgnore] public string SavePath { get; set; }
 
@@ -187,38 +185,13 @@ public sealed class AppConfig
         if (BackgroundOpacity > 255) BackgroundOpacity = 255;
         if (GameProcesses == null || GameProcesses.Length == 0) GameProcesses = new[] { "GTA5_Enhanced", "GTA5" };
 
-        if (EnableEveTargets)
-        {
-            if (!Targets.Any(x => x.Name != null && x.Name.Contains("EVE", StringComparison.OrdinalIgnoreCase)))
-            {
-                Targets.Add(new TargetConfig
-                {
-                    Name = "→ EVE 欧服 (TQ)",
-                    Host = "tranquility.servers.eveonline.com",
-                    Port = 26000,
-                    Mode = "auto",
-                    WarnMs = 250,
-                    BadMs = 450,
-                    EveryTicks = 3,
-                    FallbackTcpPort = 26000,
-                });
-                Targets.Add(new TargetConfig
-                {
-                    Name = "→ EVE 登录 API",
-                    Host = "login.eveonline.com",
-                    Port = 443,
-                    Mode = "tcp",
-                    WarnMs = 300,
-                    BadMs = 600,
-                    EveryTicks = 5,
-                });
-            }
-
-            var procs = GameProcesses.ToList();
-            foreach (var p in new[] { "eve-online", "exefile", "evelauncher" })
-                if (!procs.Contains(p, StringComparer.OrdinalIgnoreCase)) procs.Add(p);
-            GameProcesses = procs.ToArray();
-        }
+        // 旧版本可能残留 EVE 目标/进程，升级时自动清理
+        if (Targets != null)
+            Targets.RemoveAll(x => x.Name != null && x.Name.Contains("EVE", StringComparison.OrdinalIgnoreCase));
+        if (GameProcesses != null)
+            GameProcesses = GameProcesses.Where(p => !string.Equals(p, "eve-online", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(p, "exefile", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(p, "evelauncher", StringComparison.OrdinalIgnoreCase)).ToArray();
         foreach (var t in Targets)
         {
             if (string.IsNullOrWhiteSpace(t.Mode)) t.Mode = "icmp";

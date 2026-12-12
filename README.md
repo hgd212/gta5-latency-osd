@@ -3,13 +3,24 @@
 一个**独立运行、不注入游戏**的 OSD 悬浮窗：在 GTA5 线上画面上实时显示本机到 Rockstar 各段节点的延迟、抖动、丢包、延迟曲线，以及战局对端 / 中继 IP 的 RTT。
 
 > 纯外部窗口（Layered Window + 置顶 + 鼠标穿透），不读写游戏内存、不挂钩子、不注入 DLL，BattlEye 不会拦截。
+## 设置界面
+
+托盘右键 → **设置…**（或双击托盘图标）打开深色设置窗口：
+
+- **常规**：随游戏启动、只在游戏运行时显示、开机自启、面板缩放、背景不透明度、UU/迅游延迟开关
+- **热键**：显示/隐藏、暂停/继续（支持 `Ctrl+Shift+F9`、`Ctrl+Alt+O` 等写法）、性能面板开关、保持置顶
+- **面板与数据**：重置两个面板位置、打开配置/程序目录/日志
+- **关于**：版本、GitHub、联系邮箱
+
+保存后立即生效（热键会重新注册，无需重启）。
+
 ## 更新说明
 
 最近版本（完整历史见 [CHANGELOG.md](CHANGELOG.md)）：
 
 - **v1.9**（2026-12-11）许可改为 PolyForm Noncommercial 1.0.0；修复面板底部快捷键显示
 - **v1.8**（2026-12-10）新增性能监测面板；FPS 改用官方 PresentMon Console；面板可拖动定位
-- **v1.7**（2026-12-09）新增 EVE 欧服 / 登录 API 延迟目标
+- **v1.7**（2026-12-09）新增 EVE 欧服目标（**v1.12 已移除**）
 
 ---
 
@@ -562,22 +573,6 @@ UU 6.230 没有公开 API / CLI，无法程序化切节点。请在 UU 里手动
 > 如果 FPS 一直是 `—`：确认是管理员启动、游戏在前台、且存在 `C:\Program Files\NVIDIA Corporation\FrameViewSDK\bin\PresentMon_x64.exe`（NVIDIA 驱动/FramesView 自带；没有可把 PresentMon 放到 app 目录）
 ---
 
-## EVE Online 欧服（Tranquility）支持（v1.4）
-
-默认追加两个延迟目标（`EnableEveTargets`，默认 `true`）：
-
-| 目标 | 地址 | 说明 |
-|---|---|---|
-| `→ EVE 欧服 (TQ)` | `tranquility.servers.eveonline.com:26000` | Cloudflare 入口，ICMP 可通（约 210ms），不通时回退 TCP 26000 |
-| `→ EVE 登录 API` | `login.eveonline.com:443` | EVE 登录/API 路径 |
-
-- 直连 IP `87.237.38.200`（TQ 真实集群）**不回 ICMP、26000 也不接受探测**，所以用 Cloudflare 入口域名做测量
-- 进程识别：`eve-online` / `exefile` / `evelauncher` 加入 `GameProcesses`，配合「随游戏启动」时 EVE 启动也会显示面板
-- 实测：TQ 216ms (TCP)、登录 API 155ms (TCP)
-- 不想看 EVE 目标：`config.json` 里 `"EnableEveTargets": false`，并把 Targets 里两条 EVE 项删掉
-
-> 注意：EVE 的 TCP 握手如果被加速器本地终结，数值可能偏低；TQ 的 Cloudflare 入口实测与系统 ping 一致（210~220ms）。
----
 
 ## 闪烁 / FPS 读不到（v1.5）
 
