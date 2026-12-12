@@ -68,6 +68,14 @@ public sealed class OverlayForm : Form
     private bool _dragging;
     private Point _dragCursor;
     private int _posX = int.MinValue;
+    private string _srvKey = "";
+    private string _srvIp = "";
+    private int _srvPort;
+    private string _srvProto = "";
+    private string _srvGeo = "";
+    private double? _srvMs;
+    private DateTime _srvProbeAt = DateTime.MinValue;
+    private int _srvProbing;
     private int _posY = int.MinValue;
 
     public OverlayForm(LatencyEngine engine, AppConfig cfg, UdpPeerCapture capture, GeoIpService geo, SessionTracker tracker, UuAccelerator uu, PublicIpService publicIp, PerfMonitor perf)
@@ -362,6 +370,71 @@ public sealed class OverlayForm : Form
         _tray.DoubleClick += (_, __) => OpenSettings();
     }
 
+    /// <summary>从抓到的对端里选出“战局服务器/中继”并异步测真实 RTT。</summary>
+    private void UpdateServerProbe(List<PeerStat> peers)
+    {
+        try
+        {
+            if (peers == null || peers.Count == 0) return;
+
+            PeerStat cand = peers
+                .Where(p => p.Bytes > 0 && !string.IsNullOrEmpty(p.Ip))
+                .OrderByDescending(p => DirectProbe.IsServicePort(p.Port) ? 1 : 0)
+                .ThenByDescending(p => p.Bytes)
+                .FirstOrDefault();
+            if (cand == null) return;
+
+            string key = cand.Ip + ":" + cand.Port;
+            bool changed = !string.Equals(key, _srvKey, StringComparison.OrdinalIgnoreCase);
+            if (changed)
+            {
+                _srvKey = key;
+                _srvIp = cand.Ip;
+                _srvPort = cand.Port;
+                _srvProto = "";
+                _srvGeo = "";
+                _srvMs = null;
+            }
+
+            if (!changed && (DateTime.Now - _srvProbeAt).TotalSeconds < 3.0) return;
+            if (Interlocked.CompareExchange(ref _srvProbing, 1, 0) != 0) return;
+
+            string ip = cand.Ip;
+            int port = cand.Port;
+            Task.Run(() =>
+            {
+                try
+                {
+                    var (proto, ms) = DirectProbe.Probe(ip, port);
+                    var (geo, iso) = _geo != null ? _geo.Lookup2(ip) : ("", "");
+                    _srvProto = proto;
+                    _srvMs = ms;
+                    _srvGeo = geo;
+                    _srvProbeAt = DateTime.Now;
+                    Program.Log($"session server {ip}:{port} -> {proto} {ms:F0}ms {geo}");
+                }
+                catch (Exception ex) { Program.Log("session server probe: " + ex.Message); }
+                finally { Interlocked.Exchange(ref _srvProbing, 0); }
+            });
+        }
+        catch { }
+    }
+
+    private string BuildServerLine()
+    {
+        if (string.IsNullOrEmpty(_srvIp)) return null;
+
+        string geoText = _srvGeo ?? "";
+        if (geoText.Length > 14) geoText = geoText.Substring(0, 14) + "…";
+        string geo = string.IsNullOrEmpty(geoText) ? "" : " · " + geoText;
+        string ms;
+        if (_srvMs.HasValue) ms = $" · 真实 {_srvMs.Value:F0}ms ({_srvProto})";
+        else if (_srvProto == "none") ms = " · 真实 — (被拦)";
+        else ms = " · 真实 探测中…";
+
+        return $"服务器 {_srvIp}:{_srvPort}{geo}{ms}";
+    }
+
     private void OpenSettings()
     {
         try
@@ -613,6 +686,7 @@ public sealed class OverlayForm : Form
                 Ip = parts[0].Trim(),
                 Port = port,
                 Packets = 100,
+                Bytes = 100000,
                 LastSeen = DateTime.Now,
                 RttMs = 55 + rnd.Next(0, 80),
             });
@@ -874,6 +948,7 @@ public sealed class OverlayForm : Form
 
             // ---- 战局对端 / 区域 ----
             var peers = GetPeers(64);
+            UpdateServerProbe(peers);
             var peerRows = new List<(string label, string value, Color color, string geo)>();
             var peerDetails = new List<(PeerStat p, string geo, string iso, string region)>();
             string regionText = "";
@@ -968,7 +1043,9 @@ public sealed class OverlayForm : Form
             }
 
             int peerLineH = (int)(19 * s);
+            string serverLine = BuildServerLine();
             int peerBlockH = peerRows.Count * peerLineH;
+            if (!string.IsNullOrEmpty(serverLine)) peerBlockH += peerLineH;
             if (!string.IsNullOrEmpty(extraPeersText)) peerBlockH += peerLineH;
             if (peerRows.Count > 0) peerBlockH += (int)(4 * s);
 
@@ -1154,6 +1231,19 @@ public sealed class OverlayForm : Form
                 {
                     g.DrawString(regionText, _fontSmall, new SolidBrush(regionColor), pad, y);
                     y += regionH;
+                }
+
+                // ---- 战局服务器（流量最大的连接）----
+                if (!string.IsNullOrEmpty(serverLine))
+                {
+                    Color sc = ColGreen;
+                    if (_srvMs.HasValue)
+                    {
+                        if (_srvMs.Value > 150) sc = ColRed;
+                        else if (_srvMs.Value > 80) sc = ColYellow;
+                    }
+                    g.DrawString(TruncateToWidth(g, serverLine, _fontSmall, width - pad * 2), _fontSmall, new SolidBrush(sc), pad, y + (int)(2 * s));
+                    y += peerLineH;
                 }
 
                 // ---- 对端（全部）----
