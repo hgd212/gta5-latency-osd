@@ -69,6 +69,7 @@ public sealed class OverlayForm : Form
     private Point _dragCursor;
     private int _posX = int.MinValue;
     private readonly RockstarIdService _rockstar = new();
+    private readonly AcceleratorNodeService _accelNode = new();
     private string _directIp = "";
     private string _srvKey = "";
     private string _srvIp = "";
@@ -423,6 +424,30 @@ public sealed class OverlayForm : Form
             });
         }
         catch { }
+    }
+
+    /// <summary>按入口服务器 IP 的归属地推断加速器节点地区。</summary>
+    private string NodeFromIp(string ip)
+    {
+        if (string.IsNullOrWhiteSpace(ip) || _geo == null) return "";
+        try
+        {
+            var (_, iso) = _geo.Lookup2(ip);
+            return (iso ?? "").ToUpperInvariant() switch
+            {
+                "HK" => "香港",
+                "JP" => "日本",
+                "US" => "美国",
+                "SG" => "新加坡",
+                "KR" => "韩国",
+                "TW" => "台湾",
+                "GB" or "DE" or "NL" or "FR" => "欧洲",
+                "RU" => "俄罗斯",
+                "AU" => "澳大利亚",
+                _ => "",
+            };
+        }
+        catch { return ""; }
     }
 
     private string BuildServerLine()
@@ -1147,6 +1172,8 @@ public sealed class OverlayForm : Form
             if (_cfg.EnableUuLatency)
             {
                 string vendorRaw = _capture?.AcceleratorVendor ?? "";
+                var fakeVendor = Environment.GetEnvironmentVariable("GTAOSD_FAKE_VENDOR");
+                if (!string.IsNullOrWhiteSpace(fakeVendor)) vendorRaw = fakeVendor.Trim();
                 bool tun = LocalNetwork.TunnelDetected;
                 bool procAccel = !string.IsNullOrEmpty(vendorRaw);
                 bool accelRunning = tun || procAccel;
@@ -1164,6 +1191,16 @@ public sealed class OverlayForm : Form
                     if (rem != null && rem.Count > 0) entryIp = rem[0].ip ?? "";
                 }
                 catch { }
+
+                // 节点地区：优先按“加速器入口服务器 IP”的归属地推断（隧道服务器通常就在节点所在地），
+                // 拿不到再退回加速器配置/日志扫描，最后才显示未识别。
+                string nodeTxt = NodeFromIp(entryIp);
+                if (string.IsNullOrEmpty(nodeTxt))
+                {
+                    _accelNode.Refresh(accelRunning);
+                    nodeTxt = _accelNode.Node ?? "";
+                }
+                if (string.IsNullOrEmpty(nodeTxt)) nodeTxt = "未识别";
 
                 if (!accelRunning)
                 {
@@ -1186,12 +1223,22 @@ public sealed class OverlayForm : Form
                     bool sameAsDirect = !string.IsNullOrEmpty(_directIp)
                                         && string.Equals(publicIp, _directIp, StringComparison.Ordinal);
                     var (geo, iso) = _geo?.Lookup2(publicIp) ?? ("", "");
-                    accelLine1 = $"{v} · 出口 {publicIp}"
-                                 + (_uu?.EntryMs is int e1 ? $" · 入口 {e1}ms" : "");
-                    accelLine2 = $"[{Regions.Tag(Regions.Of(iso))}] {geo}"
-                                 + (sameAsDirect ? " · 与直连相同，可能未接管" : "")
-                                 + (_uu?.TunnelMs is int t1 ? $" · 隧道 {t1}ms" : "");
-                    accelColor = sameAsDirect ? ColYellow : ColGreen;
+                    if (sameAsDirect)
+                    {
+                        accelLine1 = $"{v} · 直连 {publicIp}（出口不可见）"
+                                     + (_uu?.EntryMs is int e1 ? $" · 入口 {e1}ms" : "");
+                        accelLine2 = $"节点 {nodeTxt} · 出口未被接管（需全局/TUN 模式）"
+                                     + (_uu?.TunnelMs is int t1 ? $" · 隧道 {t1}ms" : "");
+                        accelColor = ColYellow;
+                    }
+                    else
+                    {
+                        accelLine1 = $"{v} · 出口 {publicIp}"
+                                     + (_uu?.EntryMs is int e1 ? $" · 入口 {e1}ms" : "");
+                        accelLine2 = $"[{Regions.Tag(Regions.Of(iso))}] {geo} · 节点 {nodeTxt}"
+                                     + (_uu?.TunnelMs is int t1 ? $" · 隧道 {t1}ms" : "");
+                        accelColor = ColGreen;
+                    }
                 }
                 else if (procAccel)
                 {
@@ -1199,7 +1246,7 @@ public sealed class OverlayForm : Form
                     // 所以“出口 IP”不可见，只能显示加速器入口（隧道服务器）
                     accelLine1 = $"{v} · " + (string.IsNullOrEmpty(entryIp) ? "入口 —" : $"入口 {entryIp}")
                                  + (_uu?.EntryMs is int e2 ? $" {e2}ms" : "");
-                    accelLine2 = "进程级加速 · 出口 IP 不可见（游戏流量在加速器内）";
+                    accelLine2 = $"节点 {nodeTxt} · 出口 IP 不可见（进程级加速）";
                     accelColor = ColYellow;
                 }
                 else if (_uu?.TunnelMs is int tunnel)
