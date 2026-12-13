@@ -113,7 +113,7 @@ internal static class Program
             perf.Start();
             Log("perf monitor started (nvml=" + perf.NvmlAvailable + ")");
 
-            using var publicIp = new PublicIpService(60);
+            using var publicIp = new PublicIpService(30);
             publicIp.Start();
             Log("public ip service started");
 

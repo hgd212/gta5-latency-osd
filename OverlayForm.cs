@@ -69,6 +69,7 @@ public sealed class OverlayForm : Form
     private Point _dragCursor;
     private int _posX = int.MinValue;
     private readonly RockstarIdService _rockstar = new();
+    private string _directIp = "";
     private string _srvKey = "";
     private string _srvIp = "";
     private int _srvPort;
@@ -1140,62 +1141,71 @@ public sealed class OverlayForm : Form
             var session = _tracker.CurrentSession;
             var lastSession = _tracker.LastSession;
 
-            // ---- 加速器出口 ----
+            // ---- 加速器出口 / 入口 ----
             string accelLine1 = "", accelLine2 = "";
             Color accelColor = ColGray;
             if (_cfg.EnableUuLatency)
             {
-                string vendor = _capture?.AcceleratorVendor ?? "";
-                if (string.IsNullOrEmpty(vendor) && LocalNetwork.TunnelDetected)
+                string vendorRaw = _capture?.AcceleratorVendor ?? "";
+                bool tun = LocalNetwork.TunnelDetected;
+                bool procAccel = !string.IsNullOrEmpty(vendorRaw);
+                bool accelRunning = tun || procAccel;
+
+                string vendor = vendorRaw;
+                if (string.IsNullOrEmpty(vendor) && tun)
                     vendor = LocalNetwork.TunnelName.Contains("Xy", StringComparison.OrdinalIgnoreCase) ? "迅游" : "加速器";
+                string v = string.IsNullOrEmpty(vendor) ? "加速器" : vendor;
 
-                bool accelRunning = !string.IsNullOrEmpty(vendor) || LocalNetwork.TunnelDetected;
-                string exitIp = Environment.GetEnvironmentVariable("GTAOSD_FAKE_ACCEL") ?? "";
-
-                if (string.IsNullOrEmpty(exitIp) && accelRunning)
+                string publicIp = _publicIp?.PublicIp ?? "";
+                string entryIp = "";
+                try
                 {
-                    // 加速器接管流量时，公网出口 = 加速器出口 IP
-                    exitIp = _publicIp?.PublicIp ?? "";
+                    var rem = _capture?.AcceleratorRemotes(1);
+                    if (rem != null && rem.Count > 0) entryIp = rem[0].ip ?? "";
                 }
+                catch { }
 
-                if (string.IsNullOrEmpty(exitIp))
+                if (!accelRunning)
                 {
-                    try
+                    if (!string.IsNullOrEmpty(publicIp))
                     {
-                        var remotes = _capture?.AcceleratorRemotes(1);
-                        if (remotes != null && remotes.Count > 0) exitIp = remotes[0].ip;
+                        _directIp = publicIp;
+                        var (g0, iso0) = _geo?.Lookup2(publicIp) ?? ("", "");
+                        accelLine1 = $"公网 {publicIp}";
+                        accelLine2 = $"[{Regions.Tag(Regions.Of(iso0))}] {g0}";
+                        accelColor = ColDim;
                     }
-                    catch { }
+                    else
+                    {
+                        accelLine1 = "加速器 — 未加速（加速器待机）";
+                    }
                 }
-
-                if (string.IsNullOrEmpty(exitIp) && !accelRunning && !string.IsNullOrEmpty(_publicIp?.PublicIp))
+                else if (tun && !string.IsNullOrEmpty(publicIp))
                 {
-                    // 直连：顺手显示本机公网 IP
-                    var (geo0, iso0) = _geo?.Lookup2(_publicIp.PublicIp) ?? ("", "");
-                    accelLine1 = $"公网 {_publicIp.PublicIp}";
-                    accelLine2 = $"[{Regions.Tag(Regions.Of(iso0))}] {geo0}";
-                    accelColor = ColDim;
-                }
-
-                if (!string.IsNullOrEmpty(exitIp))
-                {
-                    var (geo, iso) = _geo?.Lookup2(exitIp) ?? ("", "");
-                    string region = Regions.Of(iso);
-                    string v = string.IsNullOrEmpty(vendor) ? "加速器" : vendor;
-                    accelLine1 = $"{v} · 出口 {exitIp}" + (_uu?.EntryMs is int e1 ? $" · 入口 {e1}ms" : "");
-                    accelLine2 = $"[{Regions.Tag(region)}] {(string.IsNullOrEmpty(geo) ? "未知归属地" : geo)}"
+                    // TUN/全局接管：HTTP 也走隧道，这时公网 IP 才是真实出口
+                    bool sameAsDirect = !string.IsNullOrEmpty(_directIp)
+                                        && string.Equals(publicIp, _directIp, StringComparison.Ordinal);
+                    var (geo, iso) = _geo?.Lookup2(publicIp) ?? ("", "");
+                    accelLine1 = $"{v} · 出口 {publicIp}"
+                                 + (_uu?.EntryMs is int e1 ? $" · 入口 {e1}ms" : "");
+                    accelLine2 = $"[{Regions.Tag(Regions.Of(iso))}] {geo}"
+                                 + (sameAsDirect ? " · 与直连相同，可能未接管" : "")
                                  + (_uu?.TunnelMs is int t1 ? $" · 隧道 {t1}ms" : "");
-                    accelColor = ColGreen;
+                    accelColor = sameAsDirect ? ColYellow : ColGreen;
+                }
+                else if (procAccel)
+                {
+                    // 进程级加速：只有游戏流量走加速器，本机 HTTP 仍是直连
+                    // 所以“出口 IP”不可见，只能显示加速器入口（隧道服务器）
+                    accelLine1 = $"{v} · " + (string.IsNullOrEmpty(entryIp) ? "入口 —" : $"入口 {entryIp}")
+                                 + (_uu?.EntryMs is int e2 ? $" {e2}ms" : "");
+                    accelLine2 = "进程级加速 · 出口 IP 不可见（游戏流量在加速器内）";
+                    accelColor = ColYellow;
                 }
                 else if (_uu?.TunnelMs is int tunnel)
                 {
-                    accelLine1 = $"加速器 隧道 {tunnel}ms" + (_uu.EntryMs is int e2 ? $" · 入口 {e2}ms" : "");
+                    accelLine1 = $"加速器 隧道 {tunnel}ms" + (_uu.EntryMs is int e3 ? $" · 入口 {e3}ms" : "");
                     accelColor = ColGreen;
-                }
-                else if (_uu?.EntryMs is int entry)
-                {
-                    accelLine1 = $"加速器 入口 {entry}ms（未检测到出口 IP）";
-                    accelColor = ColYellow;
                 }
                 else
                 {
@@ -1203,7 +1213,6 @@ public sealed class OverlayForm : Form
                     accelColor = ColGray;
                 }
             }
-
             int accelHeight = (string.IsNullOrEmpty(accelLine1) ? 0 : lineH)
                               + (string.IsNullOrEmpty(accelLine2) ? 0 : lineH);
 

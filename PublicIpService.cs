@@ -54,31 +54,56 @@ public sealed class PublicIpService : IDisposable
         }
     }
 
-    /// <summary>立即查询一次（后台线程调用）。</summary>
+    /// <summary>
+    /// 立即查询一次（后台线程调用）。并发问 3 家 IP 服务：
+    /// - 结果一致 → 可信
+    /// - 不一致 → 取多数，Status 标记“多源不一致”，避免单一服务缓存/CDN 返回错值
+    /// </summary>
     public void Fetch()
     {
-        foreach (var url in new[]
+        var urls = new[]
         {
             "https://api.ipify.org?format=json",
-            "https://api64.ipify.org?format=json",
             "https://ifconfig.me/ip",
-        })
+            "https://ipinfo.io/ip",
+            "https://api.myip.com",
+        };
+
+        var tasks = new List<Task<string>>();
+        foreach (var url in urls)
         {
-            try
+            tasks.Add(Task.Run(() =>
             {
-                var text = _http.GetStringAsync(url).GetAwaiter().GetResult();
-                string ip = ExtractIp(text);
-                if (!string.IsNullOrEmpty(ip) && IPAddress.TryParse(ip, out _))
-                {
-                    PublicIp = ip;
-                    LastUpdate = DateTime.Now;
-                    Status = "已获取";
-                    return;
-                }
-            }
-            catch { }
+                try { return _http.GetStringAsync(url).GetAwaiter().GetResult(); }
+                catch { return ""; }
+            }));
         }
-        Status = "查询失败";
+
+        try { Task.WaitAll(tasks.ToArray(), 12000); } catch { }
+
+        var ips = new List<string>();
+        foreach (var t in tasks)
+        {
+            if (t.Status != TaskStatus.RanToCompletion) continue;
+            string ip = ExtractIp(t.Result);
+            if (!string.IsNullOrEmpty(ip) && IPAddress.TryParse(ip, out var addr) && !addr.IsIPv6LinkLocal)
+                ips.Add(ip);
+        }
+
+        if (ips.Count == 0)
+        {
+            Status = "查询失败";
+            return;
+        }
+
+        var grouped = ips.GroupBy(x => x).OrderByDescending(g => g.Count()).ToList();
+        PublicIp = grouped[0].Key;
+        LastUpdate = DateTime.Now;
+
+        if (grouped.Count == 1)
+            Status = "已获取";
+        else
+            Status = "多源不一致：" + string.Join(" / ", grouped.Select(g => g.Key));
     }
 
     private static string ExtractIp(string text)

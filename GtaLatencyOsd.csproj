@@ -19,8 +19,8 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.16.4</Version>
-    <FileVersion>1.16.4.0</FileVersion>
+    <Version>1.16.5</Version>
+    <FileVersion>1.16.5.0</FileVersion>
     <Company>GtaLatencyOsd</Company>
     <Product>GTA5 延迟悬浮窗 - 战局服务器识别/真实延迟/FPS监控</Product>
     <Description>GTA5 Online 延迟与性能悬浮窗：战局服务器 IP、真实 Ping、丢包抖动、FPS/CPU/GPU 监控、UU/迅游加速器适配</Description>
