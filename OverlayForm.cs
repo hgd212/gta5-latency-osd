@@ -1189,7 +1189,7 @@ public sealed class OverlayForm : Form
                 }
                 else if (_uu?.TunnelMs is int tunnel)
                 {
-                    accelLine1 = $"加速器 UU隧道 {tunnel}ms" + (_uu.EntryMs is int e2 ? $" · 入口 {e2}ms" : "");
+                    accelLine1 = $"加速器 隧道 {tunnel}ms" + (_uu.EntryMs is int e2 ? $" · 入口 {e2}ms" : "");
                     accelColor = ColGreen;
                 }
                 else if (_uu?.EntryMs is int entry)
@@ -1199,7 +1199,7 @@ public sealed class OverlayForm : Form
                 }
                 else
                 {
-                    accelLine1 = "加速器 — 未加速（UU/迅游待机）";
+                    accelLine1 = "加速器 — 未加速（加速器待机）";
                     accelColor = ColGray;
                 }
             }

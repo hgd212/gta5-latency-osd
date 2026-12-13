@@ -425,7 +425,7 @@ public sealed class UdpPeerCapture : IDisposable
     {
         int gamePid = 0;
         var accelPids = new HashSet<int>();
-        bool uu = false, xy = false;
+        var vendors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         try
         {
@@ -440,8 +440,8 @@ public sealed class UdpPeerCapture : IDisposable
                     continue;
                 }
 
-                if (IsUuProcess(name)) { uu = true; accelPids.Add(p.Id); }
-                else if (IsXunyouProcess(name)) { xy = true; accelPids.Add(p.Id); }
+                var vendor = DetectVendor(name);
+                if (vendor.Length > 0) { vendors.Add(vendor); accelPids.Add(p.Id); }
             }
         }
         catch { }
@@ -459,10 +459,8 @@ public sealed class UdpPeerCapture : IDisposable
         }
 
         AcceleratorVendor = !accelActive ? ""
-            : uu && xy ? "UU / 迅游"
-            : uu ? "UU"
-            : xy ? "迅游"
-            : "";
+            : vendors.Count > 0 ? string.Join(" / ", vendors)
+            : "加速器";
 
         var gamePorts = new HashSet<int>();
         var accelPorts = new HashSet<int>();
@@ -505,14 +503,46 @@ public sealed class UdpPeerCapture : IDisposable
         }
     }
 
-    private static bool IsUuProcess(string name) =>
-        name.Equals("uu", StringComparison.OrdinalIgnoreCase)
-        || name.StartsWith("uu_", StringComparison.OrdinalIgnoreCase);
+    /// <summary>是否为已知加速器进程（进程存在 ≠ 正在加速，最终由 TUN/流量确认）。</summary>
+    public static bool IsAcceleratorProcess(string name) => DetectVendor(name).Length > 0;
 
-    private static bool IsXunyouProcess(string name) =>
-        name.Equals("xunyou", StringComparison.OrdinalIgnoreCase)
-        || name.StartsWith("XYProtect", StringComparison.OrdinalIgnoreCase)
-        || name.StartsWith("Xunyou", StringComparison.OrdinalIgnoreCase);
+    /// <summary>按进程名识别加速器厂商，未识别返回空串。</summary>
+    private static string DetectVendor(string name)
+    {
+        var n = (name ?? "").ToLowerInvariant();
+        if (n.Length == 0) return "";
+
+        if (n == "uu" || n.StartsWith("uu_") || n.Contains("uugamebooster") || n.Contains("uubooster") || n.Contains("neteaseuu"))
+            return "UU";
+        if (n.Contains("xunyou") || n.StartsWith("xyprotect") || n.Contains("xyclient") || n.Contains("xyacc"))
+            return "迅游";
+        if (n.Contains("qiyou") || n == "qy" || n.Contains("qyclient") || n.Contains("qiyoubox"))
+            return "奇游";
+        if (n.Contains("leigod") || n.Contains("leishen") || n.Contains("lsacc"))
+            return "雷神";
+        if (n.Contains("tencentqos") || n.Contains("tencentacc") || n.Contains("qqacc"))
+            return "腾讯";
+        if (n.Contains("dolphin") || n.Contains("haitun"))
+            return "海豚";
+        if (n.Contains("8lag") || n.Contains("eightlag"))
+            return "8Lag";
+        if (n.Contains("zoogame"))
+            return "ZooGame";
+        if (n.Contains("heybox") || n.Contains("xiaoheihe"))
+            return "小黑盒";
+        if (n.Contains("biubiu"))
+            return "biubiu";
+        if (n.Contains("funiu"))
+            return "斧牛";
+        if (n.Contains("linglong"))
+            return "玲珑";
+        if (n.Contains("jixun"))
+            return "极迅";
+        if (n.Contains("paopao"))
+            return "泡泡";
+
+        return "";
+    }
     private void ProbeLoop(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)

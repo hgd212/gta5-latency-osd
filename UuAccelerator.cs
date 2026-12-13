@@ -17,9 +17,9 @@ using System.Text.RegularExpressions;
 namespace GtaLatencyOsd;
 
 /// <summary>
-/// 读取网易UU加速器的“隧道延迟”：
+/// 读取加速器（UU / 迅游 / 奇游 / 雷神…）的隧道延迟：
 /// 1) 优先截取 UU 的悬浮球/主窗口，用 Windows OCR 识别界面上显示的 ms 数值（这是 UU 自己测的端到端隧道延迟）；
-/// 2) 同时测量“本机 → UU 服务器（443）" 的入口 RTT，作为识别失败时的补充。
+/// 2) 同时测量“本机 → 加速器服务器”的入口 RTT，作为识别失败时的补充。
 /// </summary>
 public sealed class UuAccelerator : IDisposable
 {
@@ -98,15 +98,15 @@ public sealed class UuAccelerator : IDisposable
                 if (tunnel.HasValue)
                 {
                     TunnelMs = tunnel;
-                    Status = "已读取 UU 延迟";
+                    Status = "已读取加速器延迟";
                 }
                 else if (EntryMs.HasValue)
                 {
-                    Status = "仅入口延迟（未读取到 UU 显示值）";
+                    Status = "仅入口延迟（未读到加速器显示值）";
                 }
                 else
                 {
-                    Status = "未检测到 UU 加速";
+                    Status = "未检测到加速器";
                 }
                 LastUpdate = DateTime.Now;
             }
@@ -121,14 +121,18 @@ public sealed class UuAccelerator : IDisposable
     private int? ReadEntryRtt()
     {
         var pids = new HashSet<int>();
-        foreach (var name in new[] { "uu", "uu_ball", "uu_cloudsyn", "uu_launcher" })
+        try
         {
-            try
+            foreach (var p in Process.GetProcesses())
             {
-                foreach (var p in Process.GetProcessesByName(name)) pids.Add(p.Id);
+                try
+                {
+                    if (UdpPeerCapture.IsAcceleratorProcess(p.ProcessName)) pids.Add(p.Id);
+                }
+                catch { }
             }
-            catch { }
         }
+        catch { }
         if (pids.Count == 0) return null;
 
         int size = 0;

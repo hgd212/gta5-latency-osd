@@ -71,6 +71,24 @@ R* ID dfh6634532 · 主机 45.202.223.42:6672 · 中国 香港 · 真实 212ms (
   - 只读文本日志，不注入游戏、不读游戏内存，每 30 秒或日志变化时刷新
 - **战局主机**：抓包中流量最大的对端（通常就是战局主机 / Rockstar 中继）
 - **真实延时**：ICMP → UDP → TCP 三级探测，标注实际协议；明显 <5ms 的 TCP 视为本地代理假值丢弃
+## 加速器兼容
+
+自动识别以下加速器进程，并结合 TUN 虚拟网卡 / 加速器流量确认“是否正在加速”：
+
+| 厂商 | 进程关键词 |
+|---|---|
+| UU | `uu`、`uu_*`、`UUGameBooster` |
+| 迅游 | `xunyou`、`XYProtect*` |
+| 奇游 | `qiyou`、`QYClient` |
+| 雷神 | `leigod`、`leishen` |
+| 腾讯 | `TencentQos`、`qqacc` |
+| 海豚 | `dolphin`、`haitun` |
+| 其他 | `8lag`、`zoogame`、`heybox`、`biubiu`、`funiu`、`linglong`、`jixun`、`paopao` |
+
+- 识别到厂商：显示 `雷神 · 出口 IP · 入口 xx ms`
+- 只检测到 TUN/未知加速器：显示 `加速器 · 出口 IP · 入口 xx ms`（读取本机公网 IP + 入口 RTT）
+- UU 额外支持 OCR 读取悬浮球隧道延迟
+
 ## 设置界面
 
 托盘右键 → **设置…**（或双击托盘图标）打开深色设置窗口：

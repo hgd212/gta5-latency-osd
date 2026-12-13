@@ -284,8 +284,8 @@ public sealed class SettingsForm : Form
         var c3 = NewCard(page, 642, 92);
         _tgUu = new ToggleSwitch { Location = new Point(20, 26), Checked = _cfg.EnableUuLatency };
         c3.Controls.Add(_tgUu);
-        c3.Controls.Add(Label("读取 UU / 迅游 延迟", new Point(76, 22)));
-        c3.Controls.Add(Label("OCR 加速器悬浮球数字并显示入口 RTT（可关闭以降低 CPU）", new Point(76, 46), Dim, new Font("Microsoft YaHei UI", 8.5f)));
+        c3.Controls.Add(Label("读取加速器延迟（UU/迅游/奇游/雷神…）", new Point(76, 22)));
+        c3.Controls.Add(Label("识别加速度进程 + 入口 RTT，UU 额外 OCR 隧道值（可关闭以降低 CPU）", new Point(76, 46), Dim, new Font("Microsoft YaHei UI", 8.5f)));
     }
 
     private void BuildHotkeyPage()
