@@ -4,6 +4,8 @@
 
 > 纯外部窗口（Layered Window + 置顶 + 鼠标穿透），不读写游戏内存、不挂钩子、不注入 DLL，BattlEye 不会拦截。
 
+> 在线介绍页：<https://hgd212.github.io/gta5-latency-osd/>
+
 > **关键词**：GTA5 延迟、GTA Online 卡顿/掉线、战局服务器 IP、真实 Ping、丢包/抖动检测、FPS 悬浮窗、UU/迅游加速器延迟、免安装绿色版、Windows 性能监控
 ## 战局服务器与真实延时
 
