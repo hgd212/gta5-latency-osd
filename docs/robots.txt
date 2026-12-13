@@ -1,0 +1,4 @@
+﻿User-agent: *
+Allow: /
+
+Sitemap: https://hgd212.github.io/gta5-latency-osd/sitemap.xml
