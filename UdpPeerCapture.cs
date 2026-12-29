@@ -363,8 +363,22 @@ public sealed class UdpPeerCapture : IDisposable
         return false;
     }
 
+    private static bool IsPrivate4(string ip)
+    {
+        if (!IPAddress.TryParse(ip, out var a)) return false;
+        var b = a.GetAddressBytes();
+        if (b.Length != 4) return false;
+        if (b[0] == 10) return true;
+        if (b[0] == 172 && b[1] >= 16 && b[1] <= 31) return true;
+        if (b[0] == 192 && b[1] == 168) return true;
+        if (b[0] == 100 && b[1] >= 64 && b[1] <= 127) return true;
+        if (b[0] == 169 && b[1] == 254) return true;
+        return false;
+    }
+
     private void AddAccelRemote(string ip, int bytes)
     {
+        if (IsPrivate4(ip)) return;
         lock (_accelLock)
         {
             if (!_accelRemotes.TryGetValue(ip, out var v)) v = (0, 0, DateTime.Now);
@@ -387,6 +401,9 @@ public sealed class UdpPeerCapture : IDisposable
 
     private void AddPeer(string ip, int port, int bytes)
     {
+        // 内网地址（含迅游 TUN 网关/本机虚拟网卡）不是战局对端，过滤掉避免污染战局区域与主机判断
+        if (IsPrivate4(ip)) return;
+
         var key = ip + ":" + port;
         Interlocked.Add(ref _totalBytes, bytes);
         Interlocked.Increment(ref _totalPkts);

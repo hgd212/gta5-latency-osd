@@ -1220,9 +1220,13 @@ public sealed class OverlayForm : Form
                 else if (tun && !string.IsNullOrEmpty(publicIp))
                 {
                     // TUN/全局接管：HTTP 也走隧道，这时公网 IP 才是真实出口
-                    bool sameAsDirect = !string.IsNullOrEmpty(_directIp)
-                                        && string.Equals(publicIp, _directIp, StringComparison.Ordinal);
                     var (geo, iso) = _geo?.Lookup2(publicIp) ?? ("", "");
+                    bool nodeIsCn = nodeTxt.Equals("中国", StringComparison.Ordinal);
+                    bool sameAsDirect = (!string.IsNullOrEmpty(_directIp)
+                                        && string.Equals(publicIp, _directIp, StringComparison.Ordinal))
+                                        // 节点在香港/日本等境外，但公网 IP 还是中国大陆 → 本机 HTTP 未走隧道
+                                        || (!nodeIsCn && nodeTxt != "未识别"
+                                            && string.Equals(iso ?? "", "CN", StringComparison.OrdinalIgnoreCase));
                     if (sameAsDirect)
                     {
                         accelLine1 = $"{v} · 直连 {publicIp}（出口不可见）"
